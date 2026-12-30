@@ -34,7 +34,16 @@ type AccessListInitParameters struct {
 
 	// (Number) The ID of the linked pullzone.
 	// The ID of the linked pullzone.
+	// +crossplane:generate:reference:type=github.com/wildbitca/provider-upjet-bunnynet/apis/namespaced/cdn/v1alpha1.Pullzone
 	Pullzone *float64 `json:"pullzone,omitempty" tf:"pullzone,omitempty"`
+
+	// Reference to a Pullzone in cdn to populate pullzone.
+	// +kubebuilder:validation:Optional
+	PullzoneRef *v2.NamespacedReference `json:"pullzoneRef,omitempty" tf:"-"`
+
+	// Selector for a Pullzone in cdn to populate pullzone.
+	// +kubebuilder:validation:Optional
+	PullzoneSelector *v2.NamespacedSelector `json:"pullzoneSelector,omitempty" tf:"-"`
 
 	// (String) Options: ASN, CIDR, Country, IP, JA4, Organization
 	// Options: `ASN`, `CIDR`, `Country`, `IP`, `JA4`, `Organization`
@@ -97,8 +106,17 @@ type AccessListParameters struct {
 
 	// (Number) The ID of the linked pullzone.
 	// The ID of the linked pullzone.
+	// +crossplane:generate:reference:type=github.com/wildbitca/provider-upjet-bunnynet/apis/namespaced/cdn/v1alpha1.Pullzone
 	// +kubebuilder:validation:Optional
 	Pullzone *float64 `json:"pullzone,omitempty" tf:"pullzone,omitempty"`
+
+	// Reference to a Pullzone in cdn to populate pullzone.
+	// +kubebuilder:validation:Optional
+	PullzoneRef *v2.NamespacedReference `json:"pullzoneRef,omitempty" tf:"-"`
+
+	// Selector for a Pullzone in cdn to populate pullzone.
+	// +kubebuilder:validation:Optional
+	PullzoneSelector *v2.NamespacedSelector `json:"pullzoneSelector,omitempty" tf:"-"`
 
 	// (String) Options: ASN, CIDR, Country, IP, JA4, Organization
 	// Options: `ASN`, `CIDR`, `Country`, `IP`, `JA4`, `Organization`
@@ -145,7 +163,6 @@ type AccessList struct {
 	// +kubebuilder:validation:XValidation:rule="!('*' in self.managementPolicies || 'Create' in self.managementPolicies || 'Update' in self.managementPolicies) || has(self.forProvider.action) || (has(self.initProvider) && has(self.initProvider.action))",message="spec.forProvider.action is a required parameter"
 	// +kubebuilder:validation:XValidation:rule="!('*' in self.managementPolicies || 'Create' in self.managementPolicies || 'Update' in self.managementPolicies) || has(self.forProvider.entries) || (has(self.initProvider) && has(self.initProvider.entries))",message="spec.forProvider.entries is a required parameter"
 	// +kubebuilder:validation:XValidation:rule="!('*' in self.managementPolicies || 'Create' in self.managementPolicies || 'Update' in self.managementPolicies) || has(self.forProvider.name) || (has(self.initProvider) && has(self.initProvider.name))",message="spec.forProvider.name is a required parameter"
-	// +kubebuilder:validation:XValidation:rule="!('*' in self.managementPolicies || 'Create' in self.managementPolicies || 'Update' in self.managementPolicies) || has(self.forProvider.pullzone) || (has(self.initProvider) && has(self.initProvider.pullzone))",message="spec.forProvider.pullzone is a required parameter"
 	// +kubebuilder:validation:XValidation:rule="!('*' in self.managementPolicies || 'Create' in self.managementPolicies || 'Update' in self.managementPolicies) || has(self.forProvider.type) || (has(self.initProvider) && has(self.initProvider.type))",message="spec.forProvider.type is a required parameter"
 	Spec   AccessListSpec   `json:"spec"`
 	Status AccessListStatus `json:"status,omitempty"`

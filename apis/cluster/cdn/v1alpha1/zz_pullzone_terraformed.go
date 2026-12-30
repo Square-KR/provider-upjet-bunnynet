@@ -21,7 +21,7 @@ func (mg *Pullzone) GetTerraformResourceType() string {
 
 // GetConnectionDetailsMapping for this Pullzone
 func (tr *Pullzone) GetConnectionDetailsMapping() map[string]string {
-	return map[string]string{"token_auth_key": "status.atProvider.tokenAuthKey"}
+	return map[string]string{"origin.url": "origin.urlSecretRef", "token_auth_key": "status.atProvider.tokenAuthKey"}
 }
 
 // GetObservation of this Pullzone

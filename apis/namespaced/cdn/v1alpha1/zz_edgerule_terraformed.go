@@ -21,7 +21,7 @@ func (mg *Edgerule) GetTerraformResourceType() string {
 
 // GetConnectionDetailsMapping for this Edgerule
 func (tr *Edgerule) GetConnectionDetailsMapping() map[string]string {
-	return nil
+	return map[string]string{"action_parameter2": "actionParameter2SecretRef", "actions[*].parameter2": "actions[*].parameter2SecretRef"}
 }
 
 // GetObservation of this Edgerule

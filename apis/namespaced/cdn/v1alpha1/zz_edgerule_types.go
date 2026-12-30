@@ -19,7 +19,7 @@ type ActionsInitParameters struct {
 	Parameter1 *string `json:"parameter1,omitempty" tf:"parameter1"`
 
 	// (String)
-	Parameter2 *string `json:"parameter2,omitempty" tf:"parameter2"`
+	Parameter2SecretRef *v2.LocalSecretKeySelector `json:"parameter2SecretRef,omitempty" tf:""`
 
 	// (String)
 	Parameter3 *string `json:"parameter3,omitempty" tf:"parameter3"`
@@ -32,9 +32,6 @@ type ActionsObservation struct {
 
 	// (String)
 	Parameter1 *string `json:"parameter1,omitempty" tf:"parameter1,omitempty"`
-
-	// (String)
-	Parameter2 *string `json:"parameter2,omitempty" tf:"parameter2,omitempty"`
 
 	// (String)
 	Parameter3 *string `json:"parameter3,omitempty" tf:"parameter3,omitempty"`
@@ -51,7 +48,7 @@ type ActionsParameters struct {
 
 	// (String)
 	// +kubebuilder:validation:Optional
-	Parameter2 *string `json:"parameter2,omitempty" tf:"parameter2"`
+	Parameter2SecretRef *v2.LocalSecretKeySelector `json:"parameter2SecretRef,omitempty" tf:""`
 
 	// (String)
 	// +kubebuilder:validation:Optional
@@ -72,7 +69,7 @@ type EdgeruleInitParameters struct {
 	ActionParameter1 *string `json:"actionParameter1,omitempty" tf:"action_parameter1,omitempty"`
 
 	// (String)
-	ActionParameter2 *string `json:"actionParameter2,omitempty" tf:"action_parameter2,omitempty"`
+	ActionParameter2SecretRef *v2.LocalSecretKeySelector `json:"actionParameter2SecretRef,omitempty" tf:"-"`
 
 	// (String)
 	ActionParameter3 *string `json:"actionParameter3,omitempty" tf:"action_parameter3,omitempty"`
@@ -98,7 +95,16 @@ type EdgeruleInitParameters struct {
 	Priority *float64 `json:"priority,omitempty" tf:"priority,omitempty"`
 
 	// (Number)
+	// +crossplane:generate:reference:type=github.com/wildbitca/provider-upjet-bunnynet/apis/namespaced/cdn/v1alpha1.Pullzone
 	Pullzone *float64 `json:"pullzone,omitempty" tf:"pullzone,omitempty"`
+
+	// Reference to a Pullzone in cdn to populate pullzone.
+	// +kubebuilder:validation:Optional
+	PullzoneRef *v2.NamespacedReference `json:"pullzoneRef,omitempty" tf:"-"`
+
+	// Selector for a Pullzone in cdn to populate pullzone.
+	// +kubebuilder:validation:Optional
+	PullzoneSelector *v2.NamespacedSelector `json:"pullzoneSelector,omitempty" tf:"-"`
 
 	// (List of Object) (see below for nested schema)
 	Triggers []TriggersInitParameters `json:"triggers,omitempty" tf:"triggers,omitempty"`
@@ -112,9 +118,6 @@ type EdgeruleObservation struct {
 
 	// (String)
 	ActionParameter1 *string `json:"actionParameter1,omitempty" tf:"action_parameter1,omitempty"`
-
-	// (String)
-	ActionParameter2 *string `json:"actionParameter2,omitempty" tf:"action_parameter2,omitempty"`
 
 	// (String)
 	ActionParameter3 *string `json:"actionParameter3,omitempty" tf:"action_parameter3,omitempty"`
@@ -162,7 +165,7 @@ type EdgeruleParameters struct {
 
 	// (String)
 	// +kubebuilder:validation:Optional
-	ActionParameter2 *string `json:"actionParameter2,omitempty" tf:"action_parameter2,omitempty"`
+	ActionParameter2SecretRef *v2.LocalSecretKeySelector `json:"actionParameter2SecretRef,omitempty" tf:"-"`
 
 	// (String)
 	// +kubebuilder:validation:Optional
@@ -194,8 +197,17 @@ type EdgeruleParameters struct {
 	Priority *float64 `json:"priority,omitempty" tf:"priority,omitempty"`
 
 	// (Number)
+	// +crossplane:generate:reference:type=github.com/wildbitca/provider-upjet-bunnynet/apis/namespaced/cdn/v1alpha1.Pullzone
 	// +kubebuilder:validation:Optional
 	Pullzone *float64 `json:"pullzone,omitempty" tf:"pullzone,omitempty"`
+
+	// Reference to a Pullzone in cdn to populate pullzone.
+	// +kubebuilder:validation:Optional
+	PullzoneRef *v2.NamespacedReference `json:"pullzoneRef,omitempty" tf:"-"`
+
+	// Selector for a Pullzone in cdn to populate pullzone.
+	// +kubebuilder:validation:Optional
+	PullzoneSelector *v2.NamespacedSelector `json:"pullzoneSelector,omitempty" tf:"-"`
 
 	// (List of Object) (see below for nested schema)
 	// +kubebuilder:validation:Optional
@@ -298,7 +310,6 @@ type Edgerule struct {
 	metav1.TypeMeta   `json:",inline"`
 	metav1.ObjectMeta `json:"metadata,omitempty"`
 	// +kubebuilder:validation:XValidation:rule="!('*' in self.managementPolicies || 'Create' in self.managementPolicies || 'Update' in self.managementPolicies) || has(self.forProvider.enabled) || (has(self.initProvider) && has(self.initProvider.enabled))",message="spec.forProvider.enabled is a required parameter"
-	// +kubebuilder:validation:XValidation:rule="!('*' in self.managementPolicies || 'Create' in self.managementPolicies || 'Update' in self.managementPolicies) || has(self.forProvider.pullzone) || (has(self.initProvider) && has(self.initProvider.pullzone))",message="spec.forProvider.pullzone is a required parameter"
 	// +kubebuilder:validation:XValidation:rule="!('*' in self.managementPolicies || 'Create' in self.managementPolicies || 'Update' in self.managementPolicies) || has(self.forProvider.triggers) || (has(self.initProvider) && has(self.initProvider.triggers))",message="spec.forProvider.triggers is a required parameter"
 	Spec   EdgeruleSpec   `json:"spec"`
 	Status EdgeruleStatus `json:"status,omitempty"`

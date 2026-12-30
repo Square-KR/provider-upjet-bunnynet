@@ -15,9 +15,11 @@ spec:
       variable: REQUEST_URI
     description: Challenge any request
     name: WordPress Login
-    pullzone: ${bunnynet_pullzone.test.id}
+    pullzoneSelector:
+      matchLabels:
+        testing.upbound.io/example-name: example
     response:
-    - action: Challenge
+      action: Challenge
     transformations:
     - LOWERCASE
     - NORMALIZEPATH

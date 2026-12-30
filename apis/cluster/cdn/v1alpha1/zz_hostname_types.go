@@ -33,7 +33,16 @@ type HostnameInitParameters struct {
 
 	// (Number) The ID of the linked pull zone.
 	// The ID of the linked pull zone.
+	// +crossplane:generate:reference:type=github.com/wildbitca/provider-upjet-bunnynet/apis/cluster/cdn/v1alpha1.Pullzone
 	Pullzone *float64 `json:"pullzone,omitempty" tf:"pullzone,omitempty"`
+
+	// Reference to a Pullzone in cdn to populate pullzone.
+	// +kubebuilder:validation:Optional
+	PullzoneRef *v2.Reference `json:"pullzoneRef,omitempty" tf:"-"`
+
+	// Selector for a Pullzone in cdn to populate pullzone.
+	// +kubebuilder:validation:Optional
+	PullzoneSelector *v2.Selector `json:"pullzoneSelector,omitempty" tf:"-"`
 
 	// validated TLS certificate will be automatically obtained and managed by Bunny. Important: it is not possible to tell managed and custom certificates apart for imported resources.
 	// Indicates whether the hostname should support HTTPS. If a custom certificate is not provided via the <code>certificate</code> attribute, a Domain-validated TLS certificate will be automatically obtained and managed by Bunny. ***Important***: it is not possible to tell managed and custom certificates apart for imported resources.
@@ -98,8 +107,17 @@ type HostnameParameters struct {
 
 	// (Number) The ID of the linked pull zone.
 	// The ID of the linked pull zone.
+	// +crossplane:generate:reference:type=github.com/wildbitca/provider-upjet-bunnynet/apis/cluster/cdn/v1alpha1.Pullzone
 	// +kubebuilder:validation:Optional
 	Pullzone *float64 `json:"pullzone,omitempty" tf:"pullzone,omitempty"`
+
+	// Reference to a Pullzone in cdn to populate pullzone.
+	// +kubebuilder:validation:Optional
+	PullzoneRef *v2.Reference `json:"pullzoneRef,omitempty" tf:"-"`
+
+	// Selector for a Pullzone in cdn to populate pullzone.
+	// +kubebuilder:validation:Optional
+	PullzoneSelector *v2.Selector `json:"pullzoneSelector,omitempty" tf:"-"`
 
 	// validated TLS certificate will be automatically obtained and managed by Bunny. Important: it is not possible to tell managed and custom certificates apart for imported resources.
 	// Indicates whether the hostname should support HTTPS. If a custom certificate is not provided via the <code>certificate</code> attribute, a Domain-validated TLS certificate will be automatically obtained and managed by Bunny. ***Important***: it is not possible to tell managed and custom certificates apart for imported resources.
@@ -144,7 +162,6 @@ type Hostname struct {
 	metav1.TypeMeta   `json:",inline"`
 	metav1.ObjectMeta `json:"metadata,omitempty"`
 	// +kubebuilder:validation:XValidation:rule="!('*' in self.managementPolicies || 'Create' in self.managementPolicies || 'Update' in self.managementPolicies) || has(self.forProvider.name) || (has(self.initProvider) && has(self.initProvider.name))",message="spec.forProvider.name is a required parameter"
-	// +kubebuilder:validation:XValidation:rule="!('*' in self.managementPolicies || 'Create' in self.managementPolicies || 'Update' in self.managementPolicies) || has(self.forProvider.pullzone) || (has(self.initProvider) && has(self.initProvider.pullzone))",message="spec.forProvider.pullzone is a required parameter"
 	Spec   HostnameSpec   `json:"spec"`
 	Status HostnameStatus `json:"status,omitempty"`
 }
