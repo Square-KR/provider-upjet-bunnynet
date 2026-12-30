@@ -66,17 +66,17 @@ CROSSPLANE_VERSION = 2.1.3
 # ====================================================================================
 # Setup Images
 
-REGISTRY_ORGS ?= ghcr.io/wildbitca
+REGISTRY_ORGS ?= ghcr.io/square-kr
 IMAGES = $(PROJECT_NAME)
 -include build/makelib/imagelight.mk
 
 # ====================================================================================
 # Setup XPKG
 
-XPKG_REG_ORGS ?= ghcr.io/wildbitca
+XPKG_REG_ORGS ?= ghcr.io/square-kr
 # NOTE(hasheddan): skip promoting on xpkg.crossplane.io as channel tags are
 # inferred.
-XPKG_REG_ORGS_NO_PROMOTE ?= ghcr.io/wildbitca
+XPKG_REG_ORGS_NO_PROMOTE ?= ghcr.io/square-kr
 XPKGS = $(PROJECT_NAME)
 -include build/makelib/xpkg.mk
 
@@ -108,9 +108,14 @@ build.init: $(UP) $(CROSSPLANE_CLI)
 # All available family groups (auto-discovered from cmd/provider/)
 FAMILY_ALL_GROUPS := $(filter-out monolith,$(shell find cmd/provider -type d -maxdepth 1 -mindepth 1 -exec basename {} \;))
 
-# Sub-providers to build and publish. All groups are included by default.
+# Sub-providers to build and publish. Square ships config and CDN.
 # Override with specific groups to build a subset: make build.family FAMILY_SUBPACKAGES="config dns cdn"
-FAMILY_SUBPACKAGES ?= $(FAMILY_ALL_GROUPS)
+FAMILY_SUBPACKAGES ?= config cdn
+
+# Build both architectures without publishing or loading images into Docker.
+.PHONY: build.square
+build.square:
+	@./scripts/build-square.sh "$(VERSION)" $(SQUARE_ARCHES)
 
 # Map subpackage name to xpkg repository name
 define map_repo_name

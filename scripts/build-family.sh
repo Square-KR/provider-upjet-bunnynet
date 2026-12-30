@@ -41,7 +41,7 @@ map_repo_name() {
 
 REPO_NAME=$(map_repo_name "${SUBPACKAGE}")
 WORK_DIR=$(mktemp -d)
-trap "rm -rf ${WORK_DIR}" EXIT
+trap 'rm -rf "$WORK_DIR"' EXIT
 
 mkdir -p "${WORK_DIR}/crds"
 
@@ -52,12 +52,7 @@ if [ "${SUBPACKAGE}" = "monolith" ]; then
 elif [ "${SUBPACKAGE}" = "config" ]; then
     # Config/family provider gets ProviderConfig + StoreConfig CRDs
     # These are in the upjet-bunnynet.upbound.io and upjet-bunnynet.m.upbound.io groups directly
-    for f in "${CRD_DIR}"/*.yaml; do
-        basename=$(basename "$f")
-        if echo "${basename}" | grep -qE '^upjet-bunnynet\.(m\.)?upbound\.io_'; then
-            cp "$f" "${WORK_DIR}/crds/"
-        fi
-    done
+    cp "${CRD_DIR}"/upjet-bunnynet.{,m.}upbound.io_*.yaml "${WORK_DIR}/crds/"
 else
     # Sub-provider gets only its API group CRDs
     # Match: <subpackage>.upjet-bunnynet.upbound.io_* and <subpackage>.upjet-bunnynet.m.upbound.io_*
@@ -66,13 +61,12 @@ else
     done
 fi
 
-# Count CRDs
-CRD_COUNT=$(ls "${WORK_DIR}/crds/"*.yaml 2>/dev/null | wc -l | tr -d ' ')
-echo "  ${SUBPACKAGE}: ${CRD_COUNT} CRDs"
-
-if [ "${CRD_COUNT}" -eq 0 ] && [ "${SUBPACKAGE}" != "config" ]; then
-    echo "WARNING: No CRDs found for subpackage '${SUBPACKAGE}'" >&2
+crds=("${WORK_DIR}/crds/"*.yaml)
+if [[ ! -f "${crds[0]}" ]]; then
+    echo "No CRDs found for ${SUBPACKAGE}" >&2
+    exit 1
 fi
+echo "  ${SUBPACKAGE}: ${#crds[@]} CRDs"
 
 # Render crossplane.yaml
 cat >"${WORK_DIR}/crossplane.yaml" <<YAML
@@ -81,8 +75,8 @@ kind: Provider
 metadata:
   name: ${REPO_NAME}
   annotations:
-    meta.crossplane.io/maintainer: "Wildbit"
-    meta.crossplane.io/source: "https://github.com/wildbitca/provider-upjet-bunnynet"
+    meta.crossplane.io/maintainer: "Square-KR"
+    meta.crossplane.io/source: "https://github.com/Square-KR/provider-upjet-bunnynet"
     meta.crossplane.io/license: "Apache-2.0"
 YAML
 
@@ -101,8 +95,8 @@ if [ "${SUBPACKAGE}" != "config" ] && [ "${SUBPACKAGE}" != "monolith" ]; then
     cat >>"${WORK_DIR}/crossplane.yaml" <<YAML
 spec:
   dependsOn:
-    - provider: xpkg.upbound.io/wildbitca/provider-family-bunnynet
-      version: ">= ${VERSION}"
+    - provider: ghcr.io/square-kr/provider-family-bunnynet
+      version: "${VERSION}"
   capabilities:
     - SafeStart
 YAML
@@ -118,8 +112,13 @@ fi
 IMAGE_NAME="${BUILD_REGISTRY}/${REPO_NAME}-${ARCH}"
 mkdir -p "${OUTPUT_DIR}/${PLATFORM}"
 
-${CROSSPLANE_CLI} xpkg build \
-    --embed-runtime-image "${IMAGE_NAME}" \
+runtime=(--embed-runtime-image "${IMAGE_NAME}")
+if [[ -n "${RUNTIME_TARBALL:-}" ]]; then
+    runtime=(--embed-runtime-image-tarball "$RUNTIME_TARBALL")
+fi
+
+"${CROSSPLANE_CLI}" xpkg build \
+    "${runtime[@]}" \
     --package-root "${WORK_DIR}" \
     --package-file "${OUTPUT_DIR}/${PLATFORM}/${REPO_NAME}-${VERSION}.xpkg"
 

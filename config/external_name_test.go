@@ -19,13 +19,24 @@ func TestSchemaResourcesHaveExternalNameConfig(t *testing.T) {
 		t.Fatalf("cannot parse embedded schema.json: %v", err)
 	}
 	for _, p := range schema.ProviderSchemas {
+		// BunnyWay v0.20.2 added these resources outside the 24 managed
+		// resources published by this provider. Require the exact difference.
+		for _, name := range []string{"bunnynet_loadbalancer", "bunnynet_loadbalancer_group", "bunnynet_loadbalancer_origin"} {
+			if _, ok := p.ResourceSchemas[name]; !ok {
+				t.Errorf("unmanaged resource %q no longer exists in schema.json", name)
+			}
+			if _, ok := ExternalNameConfigs[name]; ok {
+				t.Errorf("resource %q is configured but still listed as unmanaged", name)
+			}
+			delete(p.ResourceSchemas, name)
+		}
 		for name := range p.ResourceSchemas {
 			if _, ok := ExternalNameConfigs[name]; !ok {
 				t.Errorf("resource %q exists in schema.json but has no ExternalNameConfigs entry", name)
 			}
 		}
 		if len(p.ResourceSchemas) != len(ExternalNameConfigs) {
-			t.Errorf("schema.json has %d resources, ExternalNameConfigs has %d", len(p.ResourceSchemas), len(ExternalNameConfigs))
+			t.Errorf("schema.json has %d managed resources, ExternalNameConfigs has %d", len(p.ResourceSchemas), len(ExternalNameConfigs))
 		}
 	}
 }
