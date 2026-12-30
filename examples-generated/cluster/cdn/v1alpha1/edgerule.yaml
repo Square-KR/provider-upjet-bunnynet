@@ -10,17 +10,19 @@ spec:
   forProvider:
     actions:
     - parameter1: https://www.example.com
-      parameter2: "302"
-      parameter3: null
+      parameter2SecretRef:
+        key: example-key
+        name: example-secret
+        namespace: upbound-system
       type: Redirect
     description: Redirect to homepage
     enabled: true
     matchType: MatchAny
-    pullzone: ${bunnynet_pullzone.example.id}
+    pullzoneSelector:
+      matchLabels:
+        testing.upbound.io/example-name: example
     triggers:
     - matchType: MatchAny
-      parameter1: null
-      parameter2: null
       patterns:
       - https://cdn.example.com/wp-admin/*
       type: Url

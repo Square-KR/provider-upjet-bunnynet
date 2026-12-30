@@ -10,7 +10,10 @@ spec:
   forProvider:
     name: my-website
     origin:
-    - type: OriginUrl
-      url: https://192.0.2.1
+      type: OriginUrl
+      urlSecretRef:
+        key: example-key
+        name: example-secret
+        namespace: upbound-system
     routing:
-    - tier: Standard
+      tier: Standard

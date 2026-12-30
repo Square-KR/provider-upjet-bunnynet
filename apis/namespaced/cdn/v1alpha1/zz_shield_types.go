@@ -265,7 +265,16 @@ type ShieldInitParameters struct {
 
 	// (Number) The ID of the linked pullzone.
 	// The ID of the linked pullzone.
+	// +crossplane:generate:reference:type=github.com/wildbitca/provider-upjet-bunnynet/apis/namespaced/cdn/v1alpha1.Pullzone
 	Pullzone *float64 `json:"pullzone,omitempty" tf:"pullzone,omitempty"`
+
+	// Reference to a Pullzone in cdn to populate pullzone.
+	// +kubebuilder:validation:Optional
+	PullzoneRef *v2.NamespacedReference `json:"pullzoneRef,omitempty" tf:"-"`
+
+	// Selector for a Pullzone in cdn to populate pullzone.
+	// +kubebuilder:validation:Optional
+	PullzoneSelector *v2.NamespacedSelector `json:"pullzoneSelector,omitempty" tf:"-"`
 
 	// (String) Options: Advanced, Basic, Business, Enterprise
 	// Options: `Advanced`, `Basic`, `Business`, `Enterprise`
@@ -378,8 +387,17 @@ type ShieldParameters struct {
 
 	// (Number) The ID of the linked pullzone.
 	// The ID of the linked pullzone.
+	// +crossplane:generate:reference:type=github.com/wildbitca/provider-upjet-bunnynet/apis/namespaced/cdn/v1alpha1.Pullzone
 	// +kubebuilder:validation:Optional
 	Pullzone *float64 `json:"pullzone,omitempty" tf:"pullzone,omitempty"`
+
+	// Reference to a Pullzone in cdn to populate pullzone.
+	// +kubebuilder:validation:Optional
+	PullzoneRef *v2.NamespacedReference `json:"pullzoneRef,omitempty" tf:"-"`
+
+	// Selector for a Pullzone in cdn to populate pullzone.
+	// +kubebuilder:validation:Optional
+	PullzoneSelector *v2.NamespacedSelector `json:"pullzoneSelector,omitempty" tf:"-"`
 
 	// (String) Options: Advanced, Basic, Business, Enterprise
 	// Options: `Advanced`, `Basic`, `Business`, `Enterprise`
@@ -680,9 +698,8 @@ type ShieldStatus struct {
 type Shield struct {
 	metav1.TypeMeta   `json:",inline"`
 	metav1.ObjectMeta `json:"metadata,omitempty"`
-	// +kubebuilder:validation:XValidation:rule="!('*' in self.managementPolicies || 'Create' in self.managementPolicies || 'Update' in self.managementPolicies) || has(self.forProvider.pullzone) || (has(self.initProvider) && has(self.initProvider.pullzone))",message="spec.forProvider.pullzone is a required parameter"
-	Spec   ShieldSpec   `json:"spec"`
-	Status ShieldStatus `json:"status,omitempty"`
+	Spec              ShieldSpec   `json:"spec"`
+	Status            ShieldStatus `json:"status,omitempty"`
 }
 
 // +kubebuilder:object:root=true

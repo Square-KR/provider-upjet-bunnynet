@@ -161,7 +161,16 @@ type RatelimitRuleInitParameters struct {
 
 	// (Number) The ID of the linked pullzone.
 	// The ID of the linked pullzone.
+	// +crossplane:generate:reference:type=github.com/wildbitca/provider-upjet-bunnynet/apis/cluster/cdn/v1alpha1.Pullzone
 	Pullzone *float64 `json:"pullzone,omitempty" tf:"pullzone,omitempty"`
+
+	// Reference to a Pullzone in cdn to populate pullzone.
+	// +kubebuilder:validation:Optional
+	PullzoneRef *v2.Reference `json:"pullzoneRef,omitempty" tf:"-"`
+
+	// Selector for a Pullzone in cdn to populate pullzone.
+	// +kubebuilder:validation:Optional
+	PullzoneSelector *v2.Selector `json:"pullzoneSelector,omitempty" tf:"-"`
 
 	// (Block, Optional) The response once the rate limit rule is triggered. (see below for nested schema)
 	// The response once the rate limit rule is triggered.
@@ -230,8 +239,17 @@ type RatelimitRuleParameters struct {
 
 	// (Number) The ID of the linked pullzone.
 	// The ID of the linked pullzone.
+	// +crossplane:generate:reference:type=github.com/wildbitca/provider-upjet-bunnynet/apis/cluster/cdn/v1alpha1.Pullzone
 	// +kubebuilder:validation:Optional
 	Pullzone *float64 `json:"pullzone,omitempty" tf:"pullzone,omitempty"`
+
+	// Reference to a Pullzone in cdn to populate pullzone.
+	// +kubebuilder:validation:Optional
+	PullzoneRef *v2.Reference `json:"pullzoneRef,omitempty" tf:"-"`
+
+	// Selector for a Pullzone in cdn to populate pullzone.
+	// +kubebuilder:validation:Optional
+	PullzoneSelector *v2.Selector `json:"pullzoneSelector,omitempty" tf:"-"`
 
 	// (Block, Optional) The response once the rate limit rule is triggered. (see below for nested schema)
 	// The response once the rate limit rule is triggered.
@@ -317,7 +335,6 @@ type RatelimitRule struct {
 	metav1.TypeMeta   `json:",inline"`
 	metav1.ObjectMeta `json:"metadata,omitempty"`
 	// +kubebuilder:validation:XValidation:rule="!('*' in self.managementPolicies || 'Create' in self.managementPolicies || 'Update' in self.managementPolicies) || has(self.forProvider.name) || (has(self.initProvider) && has(self.initProvider.name))",message="spec.forProvider.name is a required parameter"
-	// +kubebuilder:validation:XValidation:rule="!('*' in self.managementPolicies || 'Create' in self.managementPolicies || 'Update' in self.managementPolicies) || has(self.forProvider.pullzone) || (has(self.initProvider) && has(self.initProvider.pullzone))",message="spec.forProvider.pullzone is a required parameter"
 	Spec   RatelimitRuleSpec   `json:"spec"`
 	Status RatelimitRuleStatus `json:"status,omitempty"`
 }

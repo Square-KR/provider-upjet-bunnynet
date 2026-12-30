@@ -69,7 +69,7 @@ type OriginInitParameters struct {
 
 	// (String) The origin URL from where the files are fetched.
 	// The origin URL from where the files are fetched.
-	URL *string `json:"url,omitempty" tf:"url,omitempty"`
+	URLSecretRef *v2.LocalSecretKeySelector `json:"urlSecretRef,omitempty" tf:"-"`
 
 	// (Boolean) Indicates whether the Origin's TLS certificate should be verified.
 	// Indicates whether the Origin's TLS certificate should be verified.
@@ -129,10 +129,6 @@ type OriginObservation struct {
 	// (String) Options: ComputeContainer, ComputeScript, DnsAccelerate, LoadBalancer, OriginUrl, StorageZone
 	// Options: `ComputeContainer`, `ComputeScript`, `DnsAccelerate`, `LoadBalancer`, `OriginUrl`, `StorageZone`
 	Type *string `json:"type,omitempty" tf:"type,omitempty"`
-
-	// (String) The origin URL from where the files are fetched.
-	// The origin URL from where the files are fetched.
-	URL *string `json:"url,omitempty" tf:"url,omitempty"`
 
 	// (Boolean) Indicates whether the Origin's TLS certificate should be verified.
 	// Indicates whether the Origin's TLS certificate should be verified.
@@ -209,7 +205,7 @@ type OriginParameters struct {
 	// (String) The origin URL from where the files are fetched.
 	// The origin URL from where the files are fetched.
 	// +kubebuilder:validation:Optional
-	URL *string `json:"url,omitempty" tf:"url,omitempty"`
+	URLSecretRef *v2.LocalSecretKeySelector `json:"urlSecretRef,omitempty" tf:"-"`
 
 	// (Boolean) Indicates whether the Origin's TLS certificate should be verified.
 	// Indicates whether the Origin's TLS certificate should be verified.

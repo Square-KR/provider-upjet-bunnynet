@@ -9,10 +9,10 @@ metadata:
 spec:
   forProvider:
     ddos:
-    - level: Medium
-      mode: Block
-    pullzone: ${bunnynet_pullzone.test.id}
-    tier: Standard
+      level: Medium
+    pullzoneSelector:
+      matchLabels:
+        testing.upbound.io/example-name: example
     waf:
-    - enabled: true
+      enabled: true
       mode: Block

@@ -479,11 +479,25 @@ spec:
                           (String) Options: ComputeContainer, ComputeScript, DnsAccelerate, LoadBalancer, OriginUrl, StorageZone
                           Options: `ComputeContainer`, `ComputeScript`, `DnsAccelerate`, `LoadBalancer`, `OriginUrl`, `StorageZone`
                         type: string
-                      url:
+                      urlSecretRef:
                         description: |-
                           (String) The origin URL from where the files are fetched.
                           The origin URL from where the files are fetched.
-                        type: string
+                        properties:
+                          key:
+                            description: The key to select.
+                            type: string
+                          name:
+                            description: Name of the secret.
+                            type: string
+                          namespace:
+                            description: Namespace of the secret.
+                            type: string
+                        required:
+                        - key
+                        - name
+                        - namespace
+                        type: object
                       verifySsl:
                         description: |-
                           (Boolean) Indicates whether the Origin's TLS certificate should be verified.
@@ -1094,11 +1108,25 @@ spec:
                           (String) Options: ComputeContainer, ComputeScript, DnsAccelerate, LoadBalancer, OriginUrl, StorageZone
                           Options: `ComputeContainer`, `ComputeScript`, `DnsAccelerate`, `LoadBalancer`, `OriginUrl`, `StorageZone`
                         type: string
-                      url:
+                      urlSecretRef:
                         description: |-
                           (String) The origin URL from where the files are fetched.
                           The origin URL from where the files are fetched.
-                        type: string
+                        properties:
+                          key:
+                            description: The key to select.
+                            type: string
+                          name:
+                            description: Name of the secret.
+                            type: string
+                          namespace:
+                            description: Namespace of the secret.
+                            type: string
+                        required:
+                        - key
+                        - name
+                        - namespace
+                        type: object
                       verifySsl:
                         description: |-
                           (Boolean) Indicates whether the Origin's TLS certificate should be verified.
@@ -1799,11 +1827,6 @@ spec:
                         description: |-
                           (String) Options: ComputeContainer, ComputeScript, DnsAccelerate, LoadBalancer, OriginUrl, StorageZone
                           Options: `ComputeContainer`, `ComputeScript`, `DnsAccelerate`, `LoadBalancer`, `OriginUrl`, `StorageZone`
-                        type: string
-                      url:
-                        description: |-
-                          (String) The origin URL from where the files are fetched.
-                          The origin URL from where the files are fetched.
                         type: string
                       verifySsl:
                         description: |-

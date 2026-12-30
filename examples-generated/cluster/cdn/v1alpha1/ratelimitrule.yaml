@@ -14,12 +14,14 @@ spec:
       variable: REQUEST_URI
     description: WordPress Login
     limit:
-    - interval: 10
+      interval: 10
       requests: 2
     name: WordPress Login
-    pullzone: ${bunnynet_pullzone.test.id}
+    pullzoneSelector:
+      matchLabels:
+        testing.upbound.io/example-name: example
     response:
-    - interval: 3600
+      interval: 3600
     transformations:
     - LOWERCASE
     - NORMALIZEPATH

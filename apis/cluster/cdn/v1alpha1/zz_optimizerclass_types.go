@@ -65,7 +65,16 @@ type OptimizerClassInitParameters struct {
 
 	// (Number) The ID of the linked pull zone.
 	// The ID of the linked pull zone.
+	// +crossplane:generate:reference:type=github.com/wildbitca/provider-upjet-bunnynet/apis/cluster/cdn/v1alpha1.Pullzone
 	Pullzone *float64 `json:"pullzone,omitempty" tf:"pullzone,omitempty"`
+
+	// Reference to a Pullzone in cdn to populate pullzone.
+	// +kubebuilder:validation:Optional
+	PullzoneRef *v2.Reference `json:"pullzoneRef,omitempty" tf:"-"`
+
+	// Selector for a Pullzone in cdn to populate pullzone.
+	// +kubebuilder:validation:Optional
+	PullzoneSelector *v2.Selector `json:"pullzoneSelector,omitempty" tf:"-"`
 
 	// (Number) The quality setting for image optimization.
 	// The quality setting for image optimization.
@@ -229,8 +238,17 @@ type OptimizerClassParameters struct {
 
 	// (Number) The ID of the linked pull zone.
 	// The ID of the linked pull zone.
+	// +crossplane:generate:reference:type=github.com/wildbitca/provider-upjet-bunnynet/apis/cluster/cdn/v1alpha1.Pullzone
 	// +kubebuilder:validation:Optional
 	Pullzone *float64 `json:"pullzone,omitempty" tf:"pullzone,omitempty"`
+
+	// Reference to a Pullzone in cdn to populate pullzone.
+	// +kubebuilder:validation:Optional
+	PullzoneRef *v2.Reference `json:"pullzoneRef,omitempty" tf:"-"`
+
+	// Selector for a Pullzone in cdn to populate pullzone.
+	// +kubebuilder:validation:Optional
+	PullzoneSelector *v2.Selector `json:"pullzoneSelector,omitempty" tf:"-"`
 
 	// (Number) The quality setting for image optimization.
 	// The quality setting for image optimization.
@@ -295,7 +313,6 @@ type OptimizerClass struct {
 	metav1.TypeMeta   `json:",inline"`
 	metav1.ObjectMeta `json:"metadata,omitempty"`
 	// +kubebuilder:validation:XValidation:rule="!('*' in self.managementPolicies || 'Create' in self.managementPolicies || 'Update' in self.managementPolicies) || has(self.forProvider.name) || (has(self.initProvider) && has(self.initProvider.name))",message="spec.forProvider.name is a required parameter"
-	// +kubebuilder:validation:XValidation:rule="!('*' in self.managementPolicies || 'Create' in self.managementPolicies || 'Update' in self.managementPolicies) || has(self.forProvider.pullzone) || (has(self.initProvider) && has(self.initProvider.pullzone))",message="spec.forProvider.pullzone is a required parameter"
 	Spec   OptimizerClassSpec   `json:"spec"`
 	Status OptimizerClassStatus `json:"status,omitempty"`
 }

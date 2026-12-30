@@ -9,6 +9,7 @@
 package v1alpha1
 
 import (
+	"github.com/crossplane/crossplane/apis/v2/core/v2"
 	runtime "k8s.io/apimachinery/pkg/runtime"
 )
 
@@ -72,6 +73,16 @@ func (in *AccessListInitParameters) DeepCopyInto(out *AccessListInitParameters) 
 		in, out := &in.Pullzone, &out.Pullzone
 		*out = new(float64)
 		**out = **in
+	}
+	if in.PullzoneRef != nil {
+		in, out := &in.PullzoneRef, &out.PullzoneRef
+		*out = new(v2.NamespacedReference)
+		(*in).DeepCopyInto(*out)
+	}
+	if in.PullzoneSelector != nil {
+		in, out := &in.PullzoneSelector, &out.PullzoneSelector
+		*out = new(v2.NamespacedSelector)
+		(*in).DeepCopyInto(*out)
 	}
 	if in.Type != nil {
 		in, out := &in.Type, &out.Type
@@ -212,6 +223,16 @@ func (in *AccessListParameters) DeepCopyInto(out *AccessListParameters) {
 		*out = new(float64)
 		**out = **in
 	}
+	if in.PullzoneRef != nil {
+		in, out := &in.PullzoneRef, &out.PullzoneRef
+		*out = new(v2.NamespacedReference)
+		(*in).DeepCopyInto(*out)
+	}
+	if in.PullzoneSelector != nil {
+		in, out := &in.PullzoneSelector, &out.PullzoneSelector
+		*out = new(v2.NamespacedSelector)
+		(*in).DeepCopyInto(*out)
+	}
 	if in.Type != nil {
 		in, out := &in.Type, &out.Type
 		*out = new(string)
@@ -272,9 +293,9 @@ func (in *ActionsInitParameters) DeepCopyInto(out *ActionsInitParameters) {
 		*out = new(string)
 		**out = **in
 	}
-	if in.Parameter2 != nil {
-		in, out := &in.Parameter2, &out.Parameter2
-		*out = new(string)
+	if in.Parameter2SecretRef != nil {
+		in, out := &in.Parameter2SecretRef, &out.Parameter2SecretRef
+		*out = new(v2.LocalSecretKeySelector)
 		**out = **in
 	}
 	if in.Parameter3 != nil {
@@ -304,11 +325,6 @@ func (in *ActionsObservation) DeepCopyInto(out *ActionsObservation) {
 	*out = *in
 	if in.Parameter1 != nil {
 		in, out := &in.Parameter1, &out.Parameter1
-		*out = new(string)
-		**out = **in
-	}
-	if in.Parameter2 != nil {
-		in, out := &in.Parameter2, &out.Parameter2
 		*out = new(string)
 		**out = **in
 	}
@@ -342,9 +358,9 @@ func (in *ActionsParameters) DeepCopyInto(out *ActionsParameters) {
 		*out = new(string)
 		**out = **in
 	}
-	if in.Parameter2 != nil {
-		in, out := &in.Parameter2, &out.Parameter2
-		*out = new(string)
+	if in.Parameter2SecretRef != nil {
+		in, out := &in.Parameter2SecretRef, &out.Parameter2SecretRef
+		*out = new(v2.LocalSecretKeySelector)
 		**out = **in
 	}
 	if in.Parameter3 != nil {
@@ -850,9 +866,9 @@ func (in *EdgeruleInitParameters) DeepCopyInto(out *EdgeruleInitParameters) {
 		*out = new(string)
 		**out = **in
 	}
-	if in.ActionParameter2 != nil {
-		in, out := &in.ActionParameter2, &out.ActionParameter2
-		*out = new(string)
+	if in.ActionParameter2SecretRef != nil {
+		in, out := &in.ActionParameter2SecretRef, &out.ActionParameter2SecretRef
+		*out = new(v2.LocalSecretKeySelector)
 		**out = **in
 	}
 	if in.ActionParameter3 != nil {
@@ -891,6 +907,16 @@ func (in *EdgeruleInitParameters) DeepCopyInto(out *EdgeruleInitParameters) {
 		in, out := &in.Pullzone, &out.Pullzone
 		*out = new(float64)
 		**out = **in
+	}
+	if in.PullzoneRef != nil {
+		in, out := &in.PullzoneRef, &out.PullzoneRef
+		*out = new(v2.NamespacedReference)
+		(*in).DeepCopyInto(*out)
+	}
+	if in.PullzoneSelector != nil {
+		in, out := &in.PullzoneSelector, &out.PullzoneSelector
+		*out = new(v2.NamespacedSelector)
+		(*in).DeepCopyInto(*out)
 	}
 	if in.Triggers != nil {
 		in, out := &in.Triggers, &out.Triggers
@@ -953,11 +979,6 @@ func (in *EdgeruleObservation) DeepCopyInto(out *EdgeruleObservation) {
 	}
 	if in.ActionParameter1 != nil {
 		in, out := &in.ActionParameter1, &out.ActionParameter1
-		*out = new(string)
-		**out = **in
-	}
-	if in.ActionParameter2 != nil {
-		in, out := &in.ActionParameter2, &out.ActionParameter2
 		*out = new(string)
 		**out = **in
 	}
@@ -1035,9 +1056,9 @@ func (in *EdgeruleParameters) DeepCopyInto(out *EdgeruleParameters) {
 		*out = new(string)
 		**out = **in
 	}
-	if in.ActionParameter2 != nil {
-		in, out := &in.ActionParameter2, &out.ActionParameter2
-		*out = new(string)
+	if in.ActionParameter2SecretRef != nil {
+		in, out := &in.ActionParameter2SecretRef, &out.ActionParameter2SecretRef
+		*out = new(v2.LocalSecretKeySelector)
 		**out = **in
 	}
 	if in.ActionParameter3 != nil {
@@ -1076,6 +1097,16 @@ func (in *EdgeruleParameters) DeepCopyInto(out *EdgeruleParameters) {
 		in, out := &in.Pullzone, &out.Pullzone
 		*out = new(float64)
 		**out = **in
+	}
+	if in.PullzoneRef != nil {
+		in, out := &in.PullzoneRef, &out.PullzoneRef
+		*out = new(v2.NamespacedReference)
+		(*in).DeepCopyInto(*out)
+	}
+	if in.PullzoneSelector != nil {
+		in, out := &in.PullzoneSelector, &out.PullzoneSelector
+		*out = new(v2.NamespacedSelector)
+		(*in).DeepCopyInto(*out)
 	}
 	if in.Triggers != nil {
 		in, out := &in.Triggers, &out.Triggers
@@ -1185,6 +1216,16 @@ func (in *HostnameInitParameters) DeepCopyInto(out *HostnameInitParameters) {
 		in, out := &in.Pullzone, &out.Pullzone
 		*out = new(float64)
 		**out = **in
+	}
+	if in.PullzoneRef != nil {
+		in, out := &in.PullzoneRef, &out.PullzoneRef
+		*out = new(v2.NamespacedReference)
+		(*in).DeepCopyInto(*out)
+	}
+	if in.PullzoneSelector != nil {
+		in, out := &in.PullzoneSelector, &out.PullzoneSelector
+		*out = new(v2.NamespacedSelector)
+		(*in).DeepCopyInto(*out)
 	}
 	if in.TLSEnabled != nil {
 		in, out := &in.TLSEnabled, &out.TLSEnabled
@@ -1317,6 +1358,16 @@ func (in *HostnameParameters) DeepCopyInto(out *HostnameParameters) {
 		in, out := &in.Pullzone, &out.Pullzone
 		*out = new(float64)
 		**out = **in
+	}
+	if in.PullzoneRef != nil {
+		in, out := &in.PullzoneRef, &out.PullzoneRef
+		*out = new(v2.NamespacedReference)
+		(*in).DeepCopyInto(*out)
+	}
+	if in.PullzoneSelector != nil {
+		in, out := &in.PullzoneSelector, &out.PullzoneSelector
+		*out = new(v2.NamespacedSelector)
+		(*in).DeepCopyInto(*out)
 	}
 	if in.TLSEnabled != nil {
 		in, out := &in.TLSEnabled, &out.TLSEnabled
@@ -1554,6 +1605,16 @@ func (in *OptimizerClassInitParameters) DeepCopyInto(out *OptimizerClassInitPara
 		in, out := &in.Pullzone, &out.Pullzone
 		*out = new(float64)
 		**out = **in
+	}
+	if in.PullzoneRef != nil {
+		in, out := &in.PullzoneRef, &out.PullzoneRef
+		*out = new(v2.NamespacedReference)
+		(*in).DeepCopyInto(*out)
+	}
+	if in.PullzoneSelector != nil {
+		in, out := &in.PullzoneSelector, &out.PullzoneSelector
+		*out = new(v2.NamespacedSelector)
+		(*in).DeepCopyInto(*out)
 	}
 	if in.Quality != nil {
 		in, out := &in.Quality, &out.Quality
@@ -1802,6 +1863,16 @@ func (in *OptimizerClassParameters) DeepCopyInto(out *OptimizerClassParameters) 
 		*out = new(float64)
 		**out = **in
 	}
+	if in.PullzoneRef != nil {
+		in, out := &in.PullzoneRef, &out.PullzoneRef
+		*out = new(v2.NamespacedReference)
+		(*in).DeepCopyInto(*out)
+	}
+	if in.PullzoneSelector != nil {
+		in, out := &in.PullzoneSelector, &out.PullzoneSelector
+		*out = new(v2.NamespacedSelector)
+		(*in).DeepCopyInto(*out)
+	}
 	if in.Quality != nil {
 		in, out := &in.Quality, &out.Quality
 		*out = new(float64)
@@ -1942,9 +2013,9 @@ func (in *OriginInitParameters) DeepCopyInto(out *OriginInitParameters) {
 		*out = new(string)
 		**out = **in
 	}
-	if in.URL != nil {
-		in, out := &in.URL, &out.URL
-		*out = new(string)
+	if in.URLSecretRef != nil {
+		in, out := &in.URLSecretRef, &out.URLSecretRef
+		*out = new(v2.LocalSecretKeySelector)
 		**out = **in
 	}
 	if in.VerifySSL != nil {
@@ -2029,11 +2100,6 @@ func (in *OriginObservation) DeepCopyInto(out *OriginObservation) {
 	}
 	if in.Type != nil {
 		in, out := &in.Type, &out.Type
-		*out = new(string)
-		**out = **in
-	}
-	if in.URL != nil {
-		in, out := &in.URL, &out.URL
 		*out = new(string)
 		**out = **in
 	}
@@ -2122,9 +2188,9 @@ func (in *OriginParameters) DeepCopyInto(out *OriginParameters) {
 		*out = new(string)
 		**out = **in
 	}
-	if in.URL != nil {
-		in, out := &in.URL, &out.URL
-		*out = new(string)
+	if in.URLSecretRef != nil {
+		in, out := &in.URLSecretRef, &out.URLSecretRef
+		*out = new(v2.LocalSecretKeySelector)
 		**out = **in
 	}
 	if in.VerifySSL != nil {
@@ -4003,6 +4069,16 @@ func (in *RatelimitRuleInitParameters) DeepCopyInto(out *RatelimitRuleInitParame
 		*out = new(float64)
 		**out = **in
 	}
+	if in.PullzoneRef != nil {
+		in, out := &in.PullzoneRef, &out.PullzoneRef
+		*out = new(v2.NamespacedReference)
+		(*in).DeepCopyInto(*out)
+	}
+	if in.PullzoneSelector != nil {
+		in, out := &in.PullzoneSelector, &out.PullzoneSelector
+		*out = new(v2.NamespacedSelector)
+		(*in).DeepCopyInto(*out)
+	}
 	if in.Response != nil {
 		in, out := &in.Response, &out.Response
 		*out = new(ResponseInitParameters)
@@ -4155,6 +4231,16 @@ func (in *RatelimitRuleParameters) DeepCopyInto(out *RatelimitRuleParameters) {
 		in, out := &in.Pullzone, &out.Pullzone
 		*out = new(float64)
 		**out = **in
+	}
+	if in.PullzoneRef != nil {
+		in, out := &in.PullzoneRef, &out.PullzoneRef
+		*out = new(v2.NamespacedReference)
+		(*in).DeepCopyInto(*out)
+	}
+	if in.PullzoneSelector != nil {
+		in, out := &in.PullzoneSelector, &out.PullzoneSelector
+		*out = new(v2.NamespacedSelector)
+		(*in).DeepCopyInto(*out)
 	}
 	if in.Response != nil {
 		in, out := &in.Response, &out.Response
@@ -4620,6 +4706,16 @@ func (in *ShieldInitParameters) DeepCopyInto(out *ShieldInitParameters) {
 		*out = new(float64)
 		**out = **in
 	}
+	if in.PullzoneRef != nil {
+		in, out := &in.PullzoneRef, &out.PullzoneRef
+		*out = new(v2.NamespacedReference)
+		(*in).DeepCopyInto(*out)
+	}
+	if in.PullzoneSelector != nil {
+		in, out := &in.PullzoneSelector, &out.PullzoneSelector
+		*out = new(v2.NamespacedSelector)
+		(*in).DeepCopyInto(*out)
+	}
 	if in.Tier != nil {
 		in, out := &in.Tier, &out.Tier
 		*out = new(string)
@@ -4824,6 +4920,16 @@ func (in *ShieldParameters) DeepCopyInto(out *ShieldParameters) {
 		in, out := &in.Pullzone, &out.Pullzone
 		*out = new(float64)
 		**out = **in
+	}
+	if in.PullzoneRef != nil {
+		in, out := &in.PullzoneRef, &out.PullzoneRef
+		*out = new(v2.NamespacedReference)
+		(*in).DeepCopyInto(*out)
+	}
+	if in.PullzoneSelector != nil {
+		in, out := &in.PullzoneSelector, &out.PullzoneSelector
+		*out = new(v2.NamespacedSelector)
+		(*in).DeepCopyInto(*out)
 	}
 	if in.Tier != nil {
 		in, out := &in.Tier, &out.Tier
@@ -5615,6 +5721,16 @@ func (in *WafRuleInitParameters) DeepCopyInto(out *WafRuleInitParameters) {
 		*out = new(float64)
 		**out = **in
 	}
+	if in.PullzoneRef != nil {
+		in, out := &in.PullzoneRef, &out.PullzoneRef
+		*out = new(v2.NamespacedReference)
+		(*in).DeepCopyInto(*out)
+	}
+	if in.PullzoneSelector != nil {
+		in, out := &in.PullzoneSelector, &out.PullzoneSelector
+		*out = new(v2.NamespacedSelector)
+		(*in).DeepCopyInto(*out)
+	}
 	if in.Response != nil {
 		in, out := &in.Response, &out.Response
 		*out = new(WafRuleResponseInitParameters)
@@ -5757,6 +5873,16 @@ func (in *WafRuleParameters) DeepCopyInto(out *WafRuleParameters) {
 		in, out := &in.Pullzone, &out.Pullzone
 		*out = new(float64)
 		**out = **in
+	}
+	if in.PullzoneRef != nil {
+		in, out := &in.PullzoneRef, &out.PullzoneRef
+		*out = new(v2.NamespacedReference)
+		(*in).DeepCopyInto(*out)
+	}
+	if in.PullzoneSelector != nil {
+		in, out := &in.PullzoneSelector, &out.PullzoneSelector
+		*out = new(v2.NamespacedSelector)
+		(*in).DeepCopyInto(*out)
 	}
 	if in.Response != nil {
 		in, out := &in.Response, &out.Response
