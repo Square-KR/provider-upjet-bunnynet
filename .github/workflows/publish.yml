@@ -1,388 +1,110 @@
-name: Publish
+name: Square packages
 
 on:
+  pull_request:
   push:
-    tags: ['v*']
-  workflow_dispatch:
-    inputs:
-      version:
-        description: "Version override (default: git tag)"
-        default: ''
-        required: false
+    tags: ['v*.*.*-square.*']
+
+permissions:
+  contents: read
 
 concurrency:
-  group: publish-${{ github.ref }}
+  group: square-packages-${{ github.ref }}
   cancel-in-progress: false
 
 env:
-  GO_VERSION: '1.27.4'
-  DOCKER_BUILDX_VERSION: 'v0.30.1'
-  UPBOUND_REGISTRY: xpkg.upbound.io/wildbitca
-  OPENTOFU_VERSION: '1.13.9'
-  TERRAFORM_PROVIDER_SOURCE: BunnyWay/bunnynet
-  TERRAFORM_PROVIDER_VERSION: '0.20.2'
-  TERRAFORM_PROVIDER_DOWNLOAD_NAME: terraform-provider-bunnynet
-  TERRAFORM_PROVIDER_DOWNLOAD_URL_PREFIX: https://github.com/BunnyWay/terraform-provider-bunnynet/releases/download/v0.20.2
-  TERRAFORM_NATIVE_PROVIDER_BINARY: terraform-provider-bunnynet_v0.20.2
-
-permissions:
-  contents: write
+  VERSION: ${{ github.event_name == 'push' && github.ref_name || 'v0.0.0-square.0' }}
 
 jobs:
-  prepare:
-    runs-on: ${{ fromJSON(vars.CI_RUNNER || '"ubuntu-24.04"') }}
-    # Gates the entire release before any build/publish work starts: nothing
-    # downstream runs until the custom deployment protection rule (deploy-gate,
-    # org-wide Slack emoji-reaction approval) clears. CI already ran on the
-    # commit before it was tagged, so there is no test signal lost by gating
-    # here instead of a later job.
-    environment: production
-    outputs:
-      version: ${{ steps.version.outputs.version }}
-    steps:
-      - name: Resolve version
-        id: version
-        env:
-          GH_REF_NAME: ${{ github.ref_name }}
-          GH_EVENT_INPUTS_VERSION: ${{ github.event.inputs.version }}
-        run: |
-          V="${GH_EVENT_INPUTS_VERSION}"
-          echo "version=${V:-${GH_REF_NAME}}" >> $GITHUB_OUTPUT
-
-  # ── Ensure Upbound repos exist (parallel with builds) ─────────────────
-  ensure-repos:
-    runs-on: ${{ fromJSON(vars.CI_RUNNER || '"ubuntu-24.04"') }}
-    needs: prepare
-    steps:
-      - name: Install up CLI
-        run: |
-          curl -fsSLo up "https://cli.upbound.io/stable/v0.54.0/bin/linux_amd64/up"
-          echo "99a666d01e92d7fb7f44bfc9baf436fc28247f6022faa11122b80f5b216bbf8f  up" | sha256sum -c -
-          chmod +x up
-          sudo mv up /usr/local/bin/up
-
-      - name: Authenticate with Upbound
-        run: up login -t "${{ secrets.UPBOUND_TOKEN }}"
-
-      - name: Ensure repos exist
-        run: |
-          REPOS=(
-            provider-family-bunnynet
-            provider-bunnynet-account
-            provider-bunnynet-cdn
-            provider-bunnynet-compute
-            provider-bunnynet-dns
-            provider-bunnynet-storage
-            provider-bunnynet-stream
-          )
-          # Upbound rate-limits `up repository update`, so only touch a repo
-          # when it does not already exist and is public. Existing public repos
-          # are left untouched to stay well under the rate limit. A short retry
-          # absorbs transient "Rate Limit Exceeded" responses on create/update.
-          retry() {
-            local n=0
-            until "$@"; do
-              n=$((n + 1))
-              if [ "$n" -ge 5 ]; then
-                echo "command failed after $n attempts: $*" >&2
-                return 1
-              fi
-              echo "attempt $n failed, retrying in $((n * 15))s: $*" >&2
-              sleep $((n * 15))
-            done
-          }
-          for repo in "${REPOS[@]}"; do
-            if up repository get "$repo" >/dev/null 2>&1; then
-              echo "✓ $repo already exists"
-              continue
-            fi
-            echo "Creating $repo..."
-            retry up repository create "$repo"
-            retry up repository update --private=false --publish --force "$repo"
-            echo "✓ $repo created and published"
-          done
-
-  # ── Family config (ProviderConfig CRDs — must publish before sub-providers) ──
-  family-config:
-    runs-on: ${{ fromJSON(vars.CI_RUNNER || '"ubuntu-24.04"') }}
-    needs: [prepare, ensure-repos]
-    env:
-      VERSION: ${{ needs.prepare.outputs.version }}
-    steps:
-      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
-        with: { version: '${{ env.DOCKER_BUILDX_VERSION }}' }
-
-      - name: Checkout
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with: { submodules: true }
-
-      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
-        with: { go-version: '${{ env.GO_VERSION }}' }
-
-      - name: Cache Go
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: |
-            ~/.cache/go-build
-            ~/go/pkg/mod
-            .work/pkg
-          key: ${{ runner.os }}-go-${{ hashFiles('**/go.sum') }}
-          restore-keys: ${{ runner.os }}-go-
-
-      - run: make vendor vendor.check
-
-      - name: Install CLIs
-        run: |
-          curl -fsSLo up "https://cli.upbound.io/stable/v0.54.0/bin/linux_amd64/up"
-          echo "99a666d01e92d7fb7f44bfc9baf436fc28247f6022faa11122b80f5b216bbf8f  up" | sha256sum -c -
-          chmod +x up
-          sudo mv up /usr/local/bin/up
-          curl -fsSLo docker-credential-up "https://cli.upbound.io/stable/v0.54.0/bin/linux_amd64/docker-credential-up"
-          echo "336e7f4883d8c0b873f709febfae3ae9b6f60288ffb79a12cc9f0659e12066c9  docker-credential-up" | sha256sum -c -
-          chmod +x docker-credential-up
-          sudo mv docker-credential-up /usr/local/bin/docker-credential-up
-          curl -sL "https://raw.githubusercontent.com/crossplane/crossplane/master/install.sh" | sh
-          sudo mv crossplane /usr/local/bin/crossplane
-
-      - name: Authenticate with Upbound
-        run: |
-          up login -t "${{ secrets.UPBOUND_TOKEN }}"
-          mkdir -p ~/.docker
-          config_file=~/.docker/config.json
-          if [ -f "$config_file" ]; then
-            jq '.credHelpers["xpkg.upbound.io"] = "up"' "$config_file" > "${config_file}.tmp" && mv "${config_file}.tmp" "$config_file"
-          else
-            echo '{"credHelpers":{"xpkg.upbound.io":"up"}}' > "$config_file"
-          fi
-
-      - name: Build binary
-        run: |
-          CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build \
-            -trimpath -installsuffix static \
-            -ldflags "-X github.com/wildbitca/provider-upjet-bunnynet/internal/version.Version=${VERSION} -s -w" \
-            -o _output/bin/linux_amd64/config \
-            ./cmd/provider/config/
-
-      - name: Build image and xpkg
-        run: |
-          REPO="provider-family-bunnynet"
-
-          BUILD_CTX=$(mktemp -d)
-          cp cluster/images/provider-upjet-bunnynet/Dockerfile "${BUILD_CTX}/"
-          cp cluster/images/provider-upjet-bunnynet/terraformrc.hcl "${BUILD_CTX}/"
-          cp -r _output/bin/ "${BUILD_CTX}/bin"
-
-          docker buildx build \
-            --platform linux/amd64 \
-            --build-arg SUBPACKAGE=config \
-            --build-arg OPENTOFU_VERSION=${OPENTOFU_VERSION} \
-            --build-arg TERRAFORM_PROVIDER_SOURCE=${TERRAFORM_PROVIDER_SOURCE} \
-            --build-arg TERRAFORM_PROVIDER_VERSION=${TERRAFORM_PROVIDER_VERSION} \
-            --build-arg TERRAFORM_PROVIDER_DOWNLOAD_NAME=${TERRAFORM_PROVIDER_DOWNLOAD_NAME} \
-            --build-arg TERRAFORM_PROVIDER_DOWNLOAD_URL_PREFIX=${TERRAFORM_PROVIDER_DOWNLOAD_URL_PREFIX} \
-            --build-arg TERRAFORM_NATIVE_PROVIDER_BINARY=${TERRAFORM_NATIVE_PROVIDER_BINARY} \
-            --cache-from type=gha --cache-to type=gha,mode=max \
-            -t build-${REPO}:latest --load \
-            "${BUILD_CTX}"
-
-          WORK_DIR=$(mktemp -d)
-          mkdir -p "${WORK_DIR}/crds"
-          cp package/crds/upjet-bunnynet.*.yaml "${WORK_DIR}/crds/" 2>/dev/null || true
-
-          cat > "${WORK_DIR}/crossplane.yaml" <<'YAML'
-          apiVersion: meta.pkg.crossplane.io/v1
-          kind: Provider
-          metadata:
-            name: provider-family-bunnynet
-            annotations:
-              meta.crossplane.io/maintainer: "Wildbit"
-              meta.crossplane.io/source: "https://github.com/wildbitca/provider-upjet-bunnynet"
-              meta.crossplane.io/license: "Apache-2.0"
-              meta.crossplane.io/description: "Upjet-based Crossplane provider family for Bunny.net. Shared ProviderConfig for all Bunny.net sub-providers."
-            labels:
-              pkg.crossplane.io/provider-family: provider-family-bunnynet
-          spec:
-            capabilities:
-              - SafeStart
-          YAML
-          sed -i 's/^          //' "${WORK_DIR}/crossplane.yaml"
-
-          crossplane xpkg build \
-            --embed-runtime-image="build-${REPO}:latest" \
-            --package-root="${WORK_DIR}" \
-            --package-file="${WORK_DIR}/${REPO}.xpkg"
-
-          up xpkg push "${UPBOUND_REGISTRY}/${REPO}:${VERSION}" \
-            -f "${WORK_DIR}/${REPO}.xpkg"
-
-          echo "Published: ${UPBOUND_REGISTRY}/${REPO}:${VERSION}"
-
-      - name: Append extensions
-        continue-on-error: true
-        run: |
-          up xpkg append --extensions-root=./extensions \
-            "${UPBOUND_REGISTRY}/provider-family-bunnynet:${VERSION}"
-
-  # ── Family sub-providers (one per API group, parallel after config) ──
-  family-subproviders:
-    runs-on: ${{ fromJSON(vars.CI_RUNNER || '"ubuntu-24.04"') }}
-    needs: [prepare, family-config]
-    env:
-      VERSION: ${{ needs.prepare.outputs.version }}
+  build:
+    runs-on: ubuntu-24.04
     strategy:
-      fail-fast: false
-      max-parallel: 5
       matrix:
-        subpackage:
-          - account
-          - cdn
-          - compute
-          - dns
-          - storage
-          - stream
+        arch: [amd64, arm64]
     steps:
-      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
-        with: { version: '${{ env.DOCKER_BUILDX_VERSION }}' }
-
-      - name: Checkout
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with: { submodules: true }
-
-      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
-        with: { go-version: '${{ env.GO_VERSION }}' }
-
-      - name: Cache Go
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          path: |
-            ~/.cache/go-build
-            ~/go/pkg/mod
-            .work/pkg
-          key: ${{ runner.os }}-go-${{ hashFiles('**/go.sum') }}
-          restore-keys: ${{ runner.os }}-go-
-
+          submodules: true
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Require a release from the default branch
+        if: github.event_name == 'push'
+        env:
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+        run: |
+          [[ "$VERSION" =~ ^v[0-9]+\.[0-9]+\.[0-9]+-square\.[0-9]+$ ]]
+          git merge-base --is-ancestor HEAD "refs/remotes/origin/$DEFAULT_BRANCH"
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+      - if: matrix.arch == 'arm64'
+        uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1 # v4.4.0
+        with:
+          platforms: arm64
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+        with:
+          version: v0.30.1
+      - name: Install Crossplane CLI
+        run: &install-cli |
+          cd "$RUNNER_TEMP"
+          curl -fsSL --retry 3 https://releases.crossplane.io/stable/v2.1.3/bin/linux_amd64/crank -o crossplane
+          echo "fe3ac3abde4ed48df87583c2392f1a17cb968115f58511243dc29783c0350013  crossplane" | sha256sum -c -
+          chmod +x crossplane
+          echo "$RUNNER_TEMP" >> "$GITHUB_PATH"
       - run: make vendor vendor.check
-
-      - name: Install CLIs
+      - name: Build family and CDN packages
+        env:
+          SQUARE_ARCHES: ${{ matrix.arch }}
+        run: make build.square
+      - name: Check package platforms and family dependency
+        env:
+          ARCH: ${{ matrix.arch }}
         run: |
-          curl -fsSLo up "https://cli.upbound.io/stable/v0.54.0/bin/linux_amd64/up"
-          echo "99a666d01e92d7fb7f44bfc9baf436fc28247f6022faa11122b80f5b216bbf8f  up" | sha256sum -c -
-          chmod +x up
-          sudo mv up /usr/local/bin/up
-          curl -fsSLo docker-credential-up "https://cli.upbound.io/stable/v0.54.0/bin/linux_amd64/docker-credential-up"
-          echo "336e7f4883d8c0b873f709febfae3ae9b6f60288ffb79a12cc9f0659e12066c9  docker-credential-up" | sha256sum -c -
-          chmod +x docker-credential-up
-          sudo mv docker-credential-up /usr/local/bin/docker-credential-up
-          curl -sL "https://raw.githubusercontent.com/crossplane/crossplane/master/install.sh" | sh
-          sudo mv crossplane /usr/local/bin/crossplane
+          for name in provider-family-bunnynet provider-bunnynet-cdn; do
+            file="_output/square/linux_$ARCH/$name-$VERSION.xpkg"
+            manifest=$(tar -xOf "$file" manifest.json)
+            config=$(jq -er '.[0].Config' <<< "$manifest")
+            tar -xOf "$file" "$config" | jq -e --arg arch "$ARCH" '.os == "linux" and .architecture == $arch'
+            layer=$(jq -er '.[0].Layers[-1]' <<< "$manifest")
+            tar -xOf "$file" "$layer" | tar -xzOf - package.yaml | yq -o=json 'select(documentIndex == 0)' > "$RUNNER_TEMP/$name.json"
+            jq -e --arg name "$name" '
+              .metadata.name == $name and
+              .metadata.labels["pkg.crossplane.io/provider-family"] == "provider-family-bunnynet" and
+              (.spec.capabilities | index("SafeStart") != null)
+            ' "$RUNNER_TEMP/$name.json"
+          done
+          jq -e --arg version "$VERSION" '
+            .spec.dependsOn == [{"provider":"ghcr.io/square-kr/provider-family-bunnynet","version":$version}]
+          ' "$RUNNER_TEMP/provider-bunnynet-cdn.json"
+      - if: github.event_name == 'push'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: linux_${{ matrix.arch }}
+          path: _output/square/linux_${{ matrix.arch }}/*.xpkg
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 7
 
-      - name: Authenticate with Upbound
-        run: |
-          up login -t "${{ secrets.UPBOUND_TOKEN }}"
-          mkdir -p ~/.docker
-          config_file=~/.docker/config.json
-          if [ -f "$config_file" ]; then
-            jq '.credHelpers["xpkg.upbound.io"] = "up"' "$config_file" > "${config_file}.tmp" && mv "${config_file}.tmp" "$config_file"
-          else
-            echo '{"credHelpers":{"xpkg.upbound.io":"up"}}' > "$config_file"
-          fi
-
-      - name: Build binary
-        run: |
-          SP="${{ matrix.subpackage }}"
-          CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build \
-            -trimpath -installsuffix static \
-            -ldflags "-X github.com/wildbitca/provider-upjet-bunnynet/internal/version.Version=${VERSION} -s -w" \
-            -o _output/bin/linux_amd64/${SP} \
-            ./cmd/provider/${SP}/
-
-      - name: Build image, xpkg and publish
-        run: |
-          SP="${{ matrix.subpackage }}"
-          REPO="provider-bunnynet-${SP}"
-
-          BUILD_CTX=$(mktemp -d)
-          cp cluster/images/provider-upjet-bunnynet/Dockerfile "${BUILD_CTX}/"
-          cp cluster/images/provider-upjet-bunnynet/terraformrc.hcl "${BUILD_CTX}/"
-          cp -r _output/bin/ "${BUILD_CTX}/bin"
-
-          docker buildx build \
-            --platform linux/amd64 \
-            --build-arg SUBPACKAGE=${SP} \
-            --build-arg OPENTOFU_VERSION=${OPENTOFU_VERSION} \
-            --build-arg TERRAFORM_PROVIDER_SOURCE=${TERRAFORM_PROVIDER_SOURCE} \
-            --build-arg TERRAFORM_PROVIDER_VERSION=${TERRAFORM_PROVIDER_VERSION} \
-            --build-arg TERRAFORM_PROVIDER_DOWNLOAD_NAME=${TERRAFORM_PROVIDER_DOWNLOAD_NAME} \
-            --build-arg TERRAFORM_PROVIDER_DOWNLOAD_URL_PREFIX=${TERRAFORM_PROVIDER_DOWNLOAD_URL_PREFIX} \
-            --build-arg TERRAFORM_NATIVE_PROVIDER_BINARY=${TERRAFORM_NATIVE_PROVIDER_BINARY} \
-            --cache-from type=gha --cache-to type=gha,mode=max \
-            -t build-${REPO}:latest --load \
-            "${BUILD_CTX}"
-
-          WORK_DIR=$(mktemp -d)
-          mkdir -p "${WORK_DIR}/crds"
-          cp package/crds/${SP}.upjet-bunnynet.*.yaml "${WORK_DIR}/crds/" 2>/dev/null || true
-
-          CRD_COUNT=$(find "${WORK_DIR}/crds/" -name '*.yaml' 2>/dev/null | wc -l)
-          echo "${SP}: ${CRD_COUNT} CRDs"
-
-          cat > "${WORK_DIR}/crossplane.yaml" <<YAML
-          apiVersion: meta.pkg.crossplane.io/v1
-          kind: Provider
-          metadata:
-            name: ${REPO}
-            annotations:
-              meta.crossplane.io/maintainer: "Wildbit"
-              meta.crossplane.io/source: "https://github.com/wildbitca/provider-upjet-bunnynet"
-              meta.crossplane.io/license: "Apache-2.0"
-              meta.crossplane.io/description: "Crossplane provider for Bunny.net ${SP} resources. Part of provider-family-bunnynet."
-            labels:
-              pkg.crossplane.io/provider-family: provider-family-bunnynet
-          spec:
-            dependsOn:
-              - provider: ${UPBOUND_REGISTRY}/provider-family-bunnynet
-                version: ">= ${VERSION}"
-            capabilities:
-              - SafeStart
-          YAML
-          sed -i 's/^          //' "${WORK_DIR}/crossplane.yaml"
-
-          crossplane xpkg build \
-            --embed-runtime-image="build-${REPO}:latest" \
-            --package-root="${WORK_DIR}" \
-            --package-file="${WORK_DIR}/${REPO}.xpkg"
-
-          up xpkg push "${UPBOUND_REGISTRY}/${REPO}:${VERSION}" \
-            -f "${WORK_DIR}/${REPO}.xpkg"
-
-          echo "Published: ${UPBOUND_REGISTRY}/${REPO}:${VERSION}"
-
-      - name: Append extensions
-        continue-on-error: true
-        run: |
-          SP="${{ matrix.subpackage }}"
-          up xpkg append --extensions-root=./extensions \
-            "${UPBOUND_REGISTRY}/provider-bunnynet-${SP}:${VERSION}"
-
-  # ── GitHub Release ────────────────────────────────────────────────────
-  release:
-    runs-on: ${{ fromJSON(vars.CI_RUNNER || '"ubuntu-24.04"') }}
-    needs: [prepare, family-subproviders]
-    if: always() && needs.family-subproviders.result == 'success'
-    env:
-      VERSION: ${{ needs.prepare.outputs.version }}
+  publish:
+    if: github.event_name == 'push' && github.ref_type == 'tag' && github.repository == 'Square-KR/provider-upjet-bunnynet'
+    needs: build
+    runs-on: ubuntu-24.04
+    environment: production
+    permissions:
+      contents: read
+      packages: write
     steps:
-      - name: Checkout
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-
-      - name: Create GitHub Release
+      - name: Install Crossplane CLI
+        run: *install-cli
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: linux_*
+      - name: Publish multi-platform packages to GHCR
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          if gh release view "${VERSION}" >/dev/null 2>&1; then
-            echo "Release ${VERSION} already exists"
-          else
-            gh release create "${VERSION}" \
-              --title "${VERSION}" \
-              --generate-notes
-          fi
+          echo "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          for name in provider-family-bunnynet provider-bunnynet-cdn; do
+            file="$name-$VERSION.xpkg"
+            crossplane xpkg push -f "linux_amd64/$file,linux_arm64/$file" "ghcr.io/square-kr/$name:$VERSION"
+          done
